@@ -54,7 +54,7 @@ own layout.
 ```swift
 extension View {
     public func currencyPicker(
-        selected: Binding<Locale.Currency?>,
+        selection: Binding<Locale.Currency?>,
         currencies: [Locale.Currency]
     ) -> some View
 }

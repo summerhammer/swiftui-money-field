@@ -22,7 +22,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `Money?` is intentionally optional: the binding stays `nil` until **both** an amount and a currency are present (see `MoneyField.syncValue`). Don't "fix" this by defaulting the currency.
 - Amounts are `Decimal`, never `Double` — preserve this for currency math.
-- Parsing/formatting flows through `OptionalCurrencyFormatStyle` (`.optionalCurrency(currency:)`), which switches between currency-formatted and plain-number parsing depending on whether a currency is selected.
+- The amount field formats with `.number` + a currency-derived fraction length (`Foundation+Money.swift` → `.fractionLength(currency:)`) and `.grouping(.automatic)` — **not** an in-field `.currency` style. The currency is surfaced only by the trailing `.currencyPicker`, so the field shows a bare number. (The old `OptionalCurrencyFormatStyle` that did per-currency parsing was removed; `SimpleMoneyField.swift` is an experiment that puts a `.currency(code:)` style back inside the field.)
 
 ## Conventions
 
