@@ -12,33 +12,37 @@ public struct MoneyField: View {
     @State private var amount: Decimal?
     @State private var currency: Locale.Currency?
 
+    @FocusState private var amountFocused: Bool
+
     public init(
         _ titleKey: LocalizedStringKey,
         value: Binding<Money?>,
         currencies: [Locale.Currency],
-        amountPrompt: Text? = nil,
+        prompt: Text? = nil,
         currencyPrompt: Text? = nil
     ) {
         self._value = value
         self.titleKey = titleKey
         self.currencies = currencies
+        self.prompt = prompt
+        self.currencyPrompt = currencyPrompt
         self._amount = State(initialValue: value.wrappedValue?.amount)
         self._currency = State(initialValue: value.wrappedValue?.currency)
-        self.prompt = amountPrompt
-        self.currencyPrompt = currencyPrompt
     }
 
     public var body: some View {
         LabeledContent(titleKey) {
             TextField(
-                "Amount",
+                titleKey,
                 value: $amount,
                 format: .number
-                    .precision(.fractionLength(currency: currency))
+                    .precision(.fractionLength(currency: currency, editing: amountFocused))
                     .grouping(.automatic),
                 prompt: prompt,
             )
             .multilineTextAlignment(.trailing)
+            .focused($amountFocused)
+            .onSubmit { amountFocused = false }
             #if os(iOS) || os(visionOS)
                 .keyboardType(.decimalPad)
             #endif
@@ -53,6 +57,8 @@ public struct MoneyField: View {
         }
         .onChange(of: currency) { _, newCurrency in
             syncValue(amount: amount, currency: newCurrency)
+            guard newCurrency != nil else { return }
+            Task { amountFocused = true }
         }
     }
 
