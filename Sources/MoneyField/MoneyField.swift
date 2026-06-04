@@ -19,10 +19,16 @@ public struct MoneyField: View {
     let currencyTitleKey: LocalizedStringKey
     let currencyPrompt: Text?
 
+    /// - Parameters:
+    ///   - defaultCurrency: Preselects the currency when `value` has none, so the
+    ///     amount field is enabled on appear and the user can type straight away.
+    ///     A currency carried by `value` always wins. Should be one of `currencies`
+    ///     so the picker can display it.
     public init(
         _ titleKey: LocalizedStringKey,
         value: Binding<Money?>,
         currencies: [Locale.Currency],
+        defaultCurrency: Locale.Currency? = nil,
         currencyTitleKey: LocalizedStringKey = "",
         prompt: Text? = nil,
         amountHint: Text? = nil,
@@ -36,7 +42,7 @@ public struct MoneyField: View {
         self.currencyTitleKey = currencyTitleKey
         self.currencyPrompt = currencyPrompt
         self._amount = State(initialValue: value.wrappedValue?.amount)
-        self._currency = State(initialValue: value.wrappedValue?.currency)
+        self._currency = State(initialValue: value.wrappedValue?.currency ?? defaultCurrency)
     }
 
     public var body: some View {
@@ -126,6 +132,19 @@ extension MoneyField {
             "Price",
             value: $value,
             currencies: [.init("USD"), .init("EUR"), .init("UAH")],
+            currencyTitleKey: "Currency",
+        )
+    }
+}
+
+#Preview("Default currency") {
+    @Previewable @State var value: Money? = nil
+    Form {
+        MoneyField(
+            "Price",
+            value: $value,
+            currencies: [.init("USD"), .init("EUR"), .init("UAH")],
+            defaultCurrency: .init("USD"),
             currencyTitleKey: "Currency",
         )
     }

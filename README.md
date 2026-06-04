@@ -37,13 +37,19 @@ public struct MoneyField: View {
     public init(
         _ titleKey: LocalizedStringKey,
         value: Binding<Money?>,
-        currencies: [Locale.Currency]
+        currencies: [Locale.Currency],
+        defaultCurrency: Locale.Currency? = nil
     )
 }
 ```
 
 `value` is optional — it is `nil` until a currency is selected. This lets the
 field model "no amount yet" without forcing a default currency on the caller.
+
+`defaultCurrency` preselects a currency when `value` carries none, so the amount
+field is enabled on appear and the user can start typing immediately. The binding
+still stays `nil` until an amount is entered, and a currency already in `value`
+takes precedence. Pass one of `currencies` so the picker can display it.
 
 #### Focus
 
