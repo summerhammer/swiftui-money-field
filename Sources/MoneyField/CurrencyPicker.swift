@@ -50,7 +50,6 @@ struct CurrencyPickerViewModifier: ViewModifier {
                         }
                     }
                 }
-                .pickerStyle(.menu)
                 .labelsHidden()
                 .focused(currencyFocus)
             }
