@@ -1,11 +1,11 @@
 import SwiftUI
 
-public struct MoneyField<FocusValue: Hashable>: View {
+public struct MoneyField: View {
 
     @Environment(\.locale) private var locale
 
-    @FocusState private var amountFocused: Bool
-    @FocusState private var currencyFocused: Bool
+    @FocusState private var isAmountFocused: Bool
+    @FocusState private var isCurrencyFocused: Bool
 
     @Binding private var value: Money?
 
@@ -19,19 +19,14 @@ public struct MoneyField<FocusValue: Hashable>: View {
     let currencyTitleKey: LocalizedStringKey
     let currencyPrompt: Text?
 
-    private let focus: FocusState<FocusValue>.Binding?
-    private let focusValue: FocusValue?
-
-    private init(
+    public init(
         _ titleKey: LocalizedStringKey,
         value: Binding<Money?>,
         currencies: [Locale.Currency],
-        currencyTitleKey: LocalizedStringKey,
-        prompt: Text?,
-        amountHint: Text?,
-        currencyPrompt: Text?,
-        focus: FocusState<FocusValue>.Binding?,
-        focusValue: FocusValue?,
+        currencyTitleKey: LocalizedStringKey = "",
+        prompt: Text? = nil,
+        amountHint: Text? = nil,
+        currencyPrompt: Text? = nil,
     ) {
         self._value = value
         self.titleKey = titleKey
@@ -40,8 +35,6 @@ public struct MoneyField<FocusValue: Hashable>: View {
         self.amountHint = amountHint
         self.currencyTitleKey = currencyTitleKey
         self.currencyPrompt = currencyPrompt
-        self.focus = focus
-        self.focusValue = focusValue
         self._amount = State(initialValue: value.wrappedValue?.amount)
         self._currency = State(initialValue: value.wrappedValue?.currency)
     }
@@ -52,20 +45,16 @@ public struct MoneyField<FocusValue: Hashable>: View {
                 titleKey,
                 value: $amount,
                 format: .number
-                    .precision(.fractionLength(currency: currency, editing: amountFocused))
+                    .precision(.fractionLength(currency: currency, editing: isAmountFocused))
                     .grouping(.automatic)
                     .locale(.autoupdatingCurrent),
                 prompt: amountPrompt,
             )
             .multilineTextAlignment(.trailing)
-            .focused($amountFocused)
-            .focused(focus, equals: focusValue)
-            .onSubmit {
-                if focus == nil { amountFocused = false }
-            }
+            .focused($isAmountFocused)
+            .onSubmit { isAmountFocused = false }
             #if os(iOS) || os(visionOS)
                 .keyboardType(.decimalPad)
-                .submitLabel(focus == nil ? .return : .next)
             #endif
             .accessibilityValue(amountAccessibilityValue)
             .accessibilityHint(amountAccessibilityHint)
@@ -74,7 +63,7 @@ public struct MoneyField<FocusValue: Hashable>: View {
                 selection: $currency,
                 currencies: currencies,
                 prompt: currencyPrompt,
-                currencyFocus: $currencyFocused,
+                currencyFocus: $isCurrencyFocused,
             )
         }
         .onChange(of: amount) { oldAmount, newAmount in
@@ -83,7 +72,7 @@ public struct MoneyField<FocusValue: Hashable>: View {
         .onChange(of: currency) { _, newCurrency in
             syncValue(amount: amount, currency: newCurrency)
             guard newCurrency != nil else { return }
-            Task { amountFocused = true }
+            Task { isAmountFocused = true }
         }
     }
 
@@ -97,68 +86,12 @@ public struct MoneyField<FocusValue: Hashable>: View {
 
 }
 
-// MARK: - Standalone initializer
-
-extension MoneyField where FocusValue == Never {
-
-    public init(
-        _ titleKey: LocalizedStringKey,
-        value: Binding<Money?>,
-        currencies: [Locale.Currency],
-        currencyTitleKey: LocalizedStringKey = "",
-        prompt: Text? = nil,
-        amountHint: Text? = nil,
-        currencyPrompt: Text? = nil,
-    ) {
-        self.init(
-            titleKey,
-            value: value,
-            currencies: currencies,
-            currencyTitleKey: currencyTitleKey,
-            prompt: prompt,
-            amountHint: amountHint,
-            currencyPrompt: currencyPrompt,
-            focus: nil,
-            focusValue: nil,
-        )
-    }
-}
-
-// MARK: - Focus-aware initializer
-
-extension MoneyField {
-
-    public init(
-        _ titleKey: LocalizedStringKey,
-        value: Binding<Money?>,
-        currencies: [Locale.Currency],
-        focus: FocusState<FocusValue>.Binding,
-        equals focusValue: FocusValue,
-        currencyTitleKey: LocalizedStringKey = "",
-        prompt: Text? = nil,
-        amountHint: Text? = nil,
-        currencyPrompt: Text? = nil,
-    ) {
-        self.init(
-            titleKey,
-            value: value,
-            currencies: currencies,
-            currencyTitleKey: currencyTitleKey,
-            prompt: prompt,
-            amountHint: amountHint,
-            currencyPrompt: currencyPrompt,
-            focus: focus,
-            focusValue: focusValue,
-        )
-    }
-}
-
 // MARK: Accessibility
 
 extension MoneyField {
 
     fileprivate var amountAccessibilityValue: Text {
-        if amountFocused {
+        if isAmountFocused {
             return amount.map { Text($0.formatted(.number.locale(.autoupdatingCurrent))) }
                 ?? Text(AttributedString())
         }
@@ -209,10 +142,9 @@ private enum PreviewField: Hashable { case price, note }
             "Price",
             value: $value,
             currencies: [.init("USD"), .init("EUR"), .init("UAH")],
-            focus: $focus,
-            equals: .price,
             currencyTitleKey: "Currency",
         )
+        .focused($focus, equals: .price)
         TextField("Note", text: $note)
             .focused($focus, equals: .note)
     }

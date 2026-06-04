@@ -33,22 +33,11 @@ public struct Money: Hashable, Sendable, Codable {
 ### `MoneyField`
 
 ```swift
-public struct MoneyField<FocusValue: Hashable>: View {
-
-    // Standalone
+public struct MoneyField: View {
     public init(
         _ titleKey: LocalizedStringKey,
         value: Binding<Money?>,
         currencies: [Locale.Currency]
-    ) where FocusValue == Never
-
-    // Joins a parent @FocusState chain as a single stop
-    public init(
-        _ titleKey: LocalizedStringKey,
-        value: Binding<Money?>,
-        currencies: [Locale.Currency],
-        focus: FocusState<FocusValue>.Binding,
-        equals focusValue: FocusValue
     )
 }
 ```
@@ -58,8 +47,9 @@ field model "no amount yet" without forcing a default currency on the caller.
 
 #### Focus
 
-Pass a parent `FocusState` binding to make the field a **single** stop in a
-multi-field form chain — one case in your enum, just like a `TextField`:
+`MoneyField` takes no focus parameters — apply the **standard** `focused(_:equals:)`
+modifier, exactly as you would to a `TextField`. It reaches the field's amount
+leaf, so the field becomes a single stop in a multi-field chain:
 
 ```swift
 enum Field: Hashable { case name, price, note }
@@ -67,7 +57,8 @@ enum Field: Hashable { case name, price, note }
 
 Form {
     TextField("Name", text: $name).focused($focus, equals: .name)
-    MoneyField("Price", value: $price, currencies: .common, focus: $focus, equals: .price)
+    MoneyField("Price", value: $price, currencies: .common)
+        .focused($focus, equals: .price)
     TextField("Note", text: $note).focused($focus, equals: .note)
 }
 .onSubmit { focus = (focus == .price) ? .note : nil }
