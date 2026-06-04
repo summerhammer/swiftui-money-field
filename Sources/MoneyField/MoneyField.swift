@@ -1,8 +1,16 @@
 import SwiftUI
 
-public struct MoneyField: View {
+public struct MoneyField<FocusValue: Hashable>: View {
+
+    @Environment(\.locale) private var locale
+
+    @FocusState private var amountFocused: Bool
+    @FocusState private var currencyFocused: Bool
 
     @Binding private var value: Money?
+
+    @State private var amount: Decimal?
+    @State private var currency: Locale.Currency?
 
     let titleKey: LocalizedStringKey
     let currencies: [Locale.Currency]
@@ -11,35 +19,19 @@ public struct MoneyField: View {
     let currencyTitleKey: LocalizedStringKey
     let currencyPrompt: Text?
 
-    @State private var amount: Decimal?
-    @State private var currency: Locale.Currency?
+    private let focus: FocusState<FocusValue>.Binding?
+    private let focusValue: FocusValue?
 
-    @FocusState private var amountFocused: Bool
-
-    @Environment(\.locale) private var locale
-
-    /// Creates a money field pairing an amount entry with a currency picker.
-    ///
-    /// - Parameters:
-    ///   - titleKey: The field's label, also used as its accessibility label.
-    ///   - value: The edited amount-and-currency; stays `nil` until both are set.
-    ///   - currencies: The currencies offered by the picker.
-    ///   - currencyTitleKey: The picker's label. It is hidden visually but read by
-    ///     VoiceOver, so pass a localized value to have the picker announced as the
-    ///     currency selector. Defaults to empty, which leaves it unlabeled for
-    ///     assistive technologies.
-    ///   - prompt: Placeholder shown while the amount is empty.
-    ///   - amountHint: Accessibility hint read while the amount is disabled, before
-    ///     a currency is chosen (e.g. "Pick a currency first").
-    ///   - currencyPrompt: Placeholder option shown while no currency is selected.
-    public init(
+    private init(
         _ titleKey: LocalizedStringKey,
         value: Binding<Money?>,
         currencies: [Locale.Currency],
-        currencyTitleKey: LocalizedStringKey = "",
-        prompt: Text? = nil,
-        amountHint: Text? = nil,
-        currencyPrompt: Text? = nil,
+        currencyTitleKey: LocalizedStringKey,
+        prompt: Text?,
+        amountHint: Text?,
+        currencyPrompt: Text?,
+        focus: FocusState<FocusValue>.Binding?,
+        focusValue: FocusValue?,
     ) {
         self._value = value
         self.titleKey = titleKey
@@ -48,6 +40,8 @@ public struct MoneyField: View {
         self.amountHint = amountHint
         self.currencyTitleKey = currencyTitleKey
         self.currencyPrompt = currencyPrompt
+        self.focus = focus
+        self.focusValue = focusValue
         self._amount = State(initialValue: value.wrappedValue?.amount)
         self._currency = State(initialValue: value.wrappedValue?.currency)
     }
@@ -65,9 +59,13 @@ public struct MoneyField: View {
             )
             .multilineTextAlignment(.trailing)
             .focused($amountFocused)
-            .onSubmit { amountFocused = false }
+            .focused(focus, equals: focusValue)
+            .onSubmit {
+                if focus == nil { amountFocused = false }
+            }
             #if os(iOS) || os(visionOS)
                 .keyboardType(.decimalPad)
+                .submitLabel(focus == nil ? .return : .next)
             #endif
             .accessibilityValue(amountAccessibilityValue)
             .accessibilityHint(amountAccessibilityHint)
@@ -76,6 +74,7 @@ public struct MoneyField: View {
                 selection: $currency,
                 currencies: currencies,
                 prompt: currencyPrompt,
+                currencyFocus: $currencyFocused,
             )
         }
         .onChange(of: amount) { oldAmount, newAmount in
@@ -96,6 +95,62 @@ public struct MoneyField: View {
         value = .init(amount: amount, currency: currency)
     }
 
+}
+
+// MARK: - Standalone initializer
+
+extension MoneyField where FocusValue == Never {
+
+    public init(
+        _ titleKey: LocalizedStringKey,
+        value: Binding<Money?>,
+        currencies: [Locale.Currency],
+        currencyTitleKey: LocalizedStringKey = "",
+        prompt: Text? = nil,
+        amountHint: Text? = nil,
+        currencyPrompt: Text? = nil,
+    ) {
+        self.init(
+            titleKey,
+            value: value,
+            currencies: currencies,
+            currencyTitleKey: currencyTitleKey,
+            prompt: prompt,
+            amountHint: amountHint,
+            currencyPrompt: currencyPrompt,
+            focus: nil,
+            focusValue: nil,
+        )
+    }
+}
+
+// MARK: - Focus-aware initializer
+
+extension MoneyField {
+
+    public init(
+        _ titleKey: LocalizedStringKey,
+        value: Binding<Money?>,
+        currencies: [Locale.Currency],
+        focus: FocusState<FocusValue>.Binding,
+        equals focusValue: FocusValue,
+        currencyTitleKey: LocalizedStringKey = "",
+        prompt: Text? = nil,
+        amountHint: Text? = nil,
+        currencyPrompt: Text? = nil,
+    ) {
+        self.init(
+            titleKey,
+            value: value,
+            currencies: currencies,
+            currencyTitleKey: currencyTitleKey,
+            prompt: prompt,
+            amountHint: amountHint,
+            currencyPrompt: currencyPrompt,
+            focus: focus,
+            focusValue: focusValue,
+        )
+    }
 }
 
 // MARK: Accessibility
@@ -141,6 +196,27 @@ extension MoneyField {
             currencyTitleKey: "Currency",
         )
     }
+}
+
+private enum PreviewField: Hashable { case price, note }
+
+#Preview("Focus chain") {
+    @Previewable @State var value: Money? = nil
+    @Previewable @State var note: String = ""
+    @Previewable @FocusState var focus: PreviewField?
+    Form {
+        MoneyField(
+            "Price",
+            value: $value,
+            currencies: [.init("USD"), .init("EUR"), .init("UAH")],
+            focus: $focus,
+            equals: .price,
+            currencyTitleKey: "Currency",
+        )
+        TextField("Note", text: $note)
+            .focused($focus, equals: .note)
+    }
+    .onSubmit { focus = (focus == .price) ? .note : nil }
 }
 
 #Preview("Locale override (de_DE)") {

@@ -2,27 +2,31 @@ import SwiftUI
 
 struct CurrencyPickerViewModifier: ViewModifier {
 
-    let titleKey: LocalizedStringKey
+    @Environment(\.locale) private var locale
+    @Environment(\.currencyLabel) private var currencyLabel
 
     @Binding var selection: Locale.Currency?
+
+    let titleKey: LocalizedStringKey
 
     let currencies: [Locale.Currency]
 
     let prompt: Text?
 
-    @Environment(\.locale) private var locale
-    @Environment(\.currencyLabel) private var currencyLabel
+    let currencyFocus: FocusState<Bool>.Binding?
 
     init(
         _ titleKey: LocalizedStringKey,
         selection: Binding<Locale.Currency?>,
         currencies: [Locale.Currency],
         prompt: Text? = nil,
+        currencyFocus: FocusState<Bool>.Binding? = nil,
     ) {
         self.titleKey = titleKey
         self._selection = selection
         self.currencies = currencies
         self.prompt = prompt
+        self.currencyFocus = currencyFocus
     }
 
     func body(content: Content) -> some View {
@@ -48,6 +52,7 @@ struct CurrencyPickerViewModifier: ViewModifier {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .focused(currencyFocus)
             }
     }
 
@@ -69,6 +74,24 @@ extension View {
                 selection: selection,
                 currencies: currencies,
                 prompt: prompt
+            )
+        )
+    }
+
+    func currencyPicker(
+        _ titleKey: LocalizedStringKey,
+        selection: Binding<Locale.Currency?>,
+        currencies: [Locale.Currency],
+        prompt: Text? = nil,
+        currencyFocus: FocusState<Bool>.Binding
+    ) -> some View {
+        self.modifier(
+            CurrencyPickerViewModifier(
+                titleKey,
+                selection: selection,
+                currencies: currencies,
+                prompt: prompt,
+                currencyFocus: currencyFocus
             )
         )
     }

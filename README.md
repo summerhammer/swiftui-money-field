@@ -33,17 +33,52 @@ public struct Money: Hashable, Sendable, Codable {
 ### `MoneyField`
 
 ```swift
-public struct MoneyField: View {
+public struct MoneyField<FocusValue: Hashable>: View {
+
+    // Standalone
     public init(
         _ titleKey: LocalizedStringKey,
         value: Binding<Money?>,
         currencies: [Locale.Currency]
+    ) where FocusValue == Never
+
+    // Joins a parent @FocusState chain as a single stop
+    public init(
+        _ titleKey: LocalizedStringKey,
+        value: Binding<Money?>,
+        currencies: [Locale.Currency],
+        focus: FocusState<FocusValue>.Binding,
+        equals focusValue: FocusValue
     )
 }
 ```
 
 `value` is optional — it is `nil` until a currency is selected. This lets the
 field model "no amount yet" without forcing a default currency on the caller.
+
+#### Focus
+
+Pass a parent `FocusState` binding to make the field a **single** stop in a
+multi-field form chain — one case in your enum, just like a `TextField`:
+
+```swift
+enum Field: Hashable { case name, price, note }
+@FocusState private var focus: Field?
+
+Form {
+    TextField("Name", text: $name).focused($focus, equals: .name)
+    MoneyField("Price", value: $price, currencies: .common, focus: $focus, equals: .price)
+    TextField("Note", text: $note).focused($focus, equals: .note)
+}
+.onSubmit { focus = (focus == .price) ? .note : nil }
+```
+
+The field owns its **amount ⇄ currency** traversal internally, so your enum stays
+decoupled from how the field is built. That internal traversal is driven by Tab /
+the focus engine — macOS (Full Keyboard Access), iPad with a hardware keyboard,
+tvOS. On iPhone the on-screen keyboard's Next button only walks text inputs, so
+the currency picker stays a tap — the amount is disabled until a currency is
+chosen, then auto-focuses.
 
 ### `.currencyPicker`
 
